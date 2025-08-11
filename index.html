@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>精灵派账号购买</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      box-sizing: border-box
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: inherit
+    }
+
+    body {
+      margin: 0;
+      color: #111;
+      background: url("bg.png") center top/cover no-repeat fixed, #f3f4f6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0ea5a4, #abffb2, #ff0000, #5c0064);
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px
+    }
+
+    /* 三列网格，响应式折叠为 2/1 列 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-bottom: 40px;
+      align-items: start
+    }
+
+    @media (max-width:1000px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media (max-width:640px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.12);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .card h3 {
+      margin: 6px 0 0;
+      font-size: 18px
+    }
+
+    .card p {
+      margin: 0;
+      color: #475569;
+      font-size: 14px
+    }
+
+    .price {
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 16px
+    }
+
+    button {
+      background: #0ea5a4;
+      border: 0;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer
+    }
+
+    button.muted {
+      background: transparent;
+      border: 1px solid #e6eef2;
+      color: #475569
+    }
+
+    .cart-badge {
+      background: #ef4444;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 13px
+    }
+
+    footer {
+      margin: 24px 0;
+      text-align: center;
+      color: #64748b
+    }
+
+    /* carousel */
+    .carousel {
+      position: relative;
+      height: 220px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden
+    }
+
+    .carousel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block
+    }
+
+    .nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.35);
+      color: white;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1
+    }
+
+    .prev {
+      left: 8px
+    }
+
+    .next {
+      right: 8px
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      justify-content: space-between
+    }
+
+    .left-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .qr-holder {
+      margin-top: 8px;
+      min-height: 40px
+    }
+
+    /* overlay (pay image) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px
+    }
+
+    .overlay-inner {
+      background: transparent;
+      border-radius: 8px;
+      max-width: 900px;
+      width: 100%;
+      text-align: center;
+      cursor: default
+    }
+
+    .overlay-inner img {
+      max-width: 90vw;
+      max-height: 80vh;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6)
+    }
+
+    .overlay-text {
+      margin-top: 12px;
+      color: white;
+      font-size: 16px
+    }
+
+    /* cart modal */
+    .cart-view {
+      display: none;
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 360px;
+      max-height: 80vh;
+      overflow: auto;
+      background: white;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 8px 40px rgba(2, 6, 23, 0.25);
+      z-index: 60
+    }
+
+    @media (max-width:640px) {
+      .cart-view {
+        left: 8px;
+        right: 8px;
+        width: auto
+      }
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e6eef2
+    }
+
+    .small {
+      font-size: 13px;
+      color: #64748b
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <h2 style="margin:0;font-size:18px">账号购买-选商品-付款-获取返回二维码-加QQ发送</h2>
+      <small class="small"
+        style="opacity:0.95">QQ3022956493--QQ3022956493--QQ3022956493--QQ3022956493--QQ3022956493</small>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div>购物车: <span id="cartCount" class="cart-badge">0</span></div>
+      <button id="toggleCartBtn">查看购物车</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="listView">
+      <h3>商品列表</h3>
+      <div id="productGrid" class="grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- overlay for showing PayQrcode.png first -->
+  <div id="payOverlay" class="overlay" aria-hidden="true">
+    <div class="overlay-inner" role="dialog" aria-label="付款二维码">
+      <img id="payImage" src="PayQrcode.png" alt="付款二维码 (PayQrcode.png)">
+      <div class="overlay-text">付款后添加QQ发送该二维码</div>
+    </div>
+  </div>
+
+
+  <!-- overlay for showing generated QR code and downloading it -->
+  <div id="qrOverlay" class="overlay" aria-hidden="true">
+    <div class="overlay-inner" role="dialog" aria-label="购买信息二维码">
+      <img id="finalQrImage" src="" alt="购买信息二维码">
+      <div class="overlay-text">已生成购买二维码，请保存</div>
+    </div>
+  </div>
+
+
+  <!-- cart side modal -->
+  <div id="cartView" class="cart-view" role="dialog" aria-labelledby="cartTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="cartTitle" style="margin:0">购物车</h3>
+      <button id="closeCart" class="muted">关闭</button>
+    </div>
+    <div id="cartList" style="margin-top:8px"></div>
+    <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+      <div>总计: <strong id="cartTotal">¥0.00</strong></div>
+      <div style="display:flex;gap:8px">
+        <button id="clearCart" class="muted">清空购物车</button>
+        <button id="checkoutBtn">结算后请保存二维码</button>
+      </div>
+    </div>
+    <div id="checkoutQr" style="margin-top:12px"></div>
+  </div>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <script>
+    (function () {
+      // 产品数据（示例） - 你可以按需修改
+      const products = [
+        { id: 'P-1', title: '淘米白号', price: 3.00, desc: '纯实名新号无内容', imgs: ['./1.png'] },
+        { id: 'P-2', title: '新手精灵号', price: 8.00, desc: '7页御神神迹精灵(包括年费)可看上方图片', imgs: ['./2.png'] },
+        { id: 'P-3', title: '新手资源号', price: 13.00, desc: '7页御神神迹精灵(包括年费)+资源可看上方图片', imgs: ['./2.png', './2-1.jpg', './2-2.jpg'] },
+        { id: 'P-4', title: '新手资源号pro', price: 16.00, desc: '7页御神神迹精灵(包括年费)+资源X2可看上方图片', imgs: ['./2.png', './2-1.jpg', './2-2.jpg'] },
+        { id: 'P-5', title: '新手资源号max', price: 25.00, desc: '7页御神神迹精灵(包括年费)+资源99999可看上方图片', imgs: ['./2.png', './3.png', './3-1.png', './3-2.png'] },
+        { id: 'P-6', title: '新手资源号plus', price: 35.00, desc: '7页御神神迹精灵(包括年费)+资源99999+精灵碎片999(满配)可看上方图片', imgs: ['./2.png', './3.png', './3-1.png', './3-2.png', './4.png'] },
+        { id: 'P-7', title: '战力配置号-40W', price: 40.00, desc: '全资源+战力', imgs: ['./5.png'] },
+        { id: 'P-8', title: '战力配置号-44W(几乎满配)', price: 45.00, desc: '全资源+战力', imgs: ['./5.png'] }
+      ];
+
+      // 本地购物车
+      function loadCart() { try { return JSON.parse(localStorage.getItem('demo_cart') || '[]'); } catch (e) { return [] } }
+      function saveCart(cart) { localStorage.setItem('demo_cart', JSON.stringify(cart)); updateCartBadge(); }
+      function updateCartBadge() { const cart = loadCart(); const count = cart.reduce((s, it) => s + (it.qty || 0), 0); document.getElementById('cartCount').textContent = count; }
+
+      // Helper: show pay overlay, and call callback AFTER the user clicks the overlay background (not the image)
+      function showPayOverlayThen(callback) {
+        const overlay = document.getElementById('payOverlay');
+        overlay.style.display = 'flex';
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+
+        // click only closes when clicking the dark area (overlay itself), not the inner dialog
+        const onClick = function (ev) {
+          if (ev.target === overlay) {
+            overlay.removeEventListener('click', onClick);
+            overlay.style.display = 'none';
+            overlay.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            // small delay to ensure overlay fully hides
+            setTimeout(() => { try { callback && callback(); } catch (e) { console.error(e); } }, 120);
+          }
+        };
+        overlay.addEventListener('click', onClick);
+      }
+
+      // Create product card
+      function createProductCard(p) {
+        const card = document.createElement('div'); card.className = 'card';
+
+        // carousel
+        const carousel = document.createElement('div'); carousel.className = 'carousel';
+        const img = document.createElement('img');
+        img.alt = p.title;
+        img.src = (p.imgs && p.imgs.length) ? p.imgs[0] : 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-size="24">无图片</text></svg>');
+        carousel.appendChild(img);
+
+        // only add arrows when more than 1 image
+        if (p.imgs && p.imgs.length > 1) {
+          const prev = document.createElement('button'); prev.className = 'nav prev'; prev.type = 'button'; prev.textContent = '‹';
+          const next = document.createElement('button'); next.className = 'nav next'; next.type = 'button'; next.textContent = '›';
+          carousel.appendChild(prev); carousel.appendChild(next);
+          let idx = 0;
+          prev.addEventListener('click', () => {
+            idx = (idx - 1 + p.imgs.length) % p.imgs.length;
+            img.src = p.imgs[idx];
+          });
+          next.addEventListener('click', () => {
+            idx = (idx + 1) % p.imgs.length;
+            img.src = p.imgs[idx];
+          });
+        }
+
+        // text
+        const title = document.createElement('h3'); title.textContent = p.title;
+        const desc = document.createElement('p'); desc.textContent = p.desc;
+
+        // actions: left (price), right (qty/add/buy)
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const leftDiv = document.createElement('div'); leftDiv.className = 'left-actions';
+        const price = document.createElement('div'); price.className = 'price'; price.textContent = '¥' + p.price.toFixed(2);
+        leftDiv.appendChild(price);
+
+        const rightDiv = document.createElement('div');
+        rightDiv.style.display = 'flex'; rightDiv.style.alignItems = 'center'; rightDiv.style.gap = '8px';
+
+        const qty = document.createElement('input'); qty.type = 'number'; qty.min = '1'; qty.value = '1'; qty.style.width = '64px'; qty.style.padding = '6px'; qty.style.borderRadius = '6px'; qty.style.border = '1px solid #e6eef2';
+        const addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.textContent = '加入购物车';
+        const buyBtn = document.createElement('button'); buyBtn.type = 'button'; buyBtn.textContent = '立即购买'; buyBtn.style.background = '#ef4444';
+
+        rightDiv.appendChild(qty); rightDiv.appendChild(addBtn); rightDiv.appendChild(buyBtn);
+
+        actions.appendChild(leftDiv); actions.appendChild(rightDiv);
+
+        // qr holder for per-item purchase
+        const qrHolder = document.createElement('div'); qrHolder.className = 'qr-holder';
+
+        // behaviors
+        addBtn.addEventListener('click', () => {
+          const n = Math.max(1, Math.floor(Number(qty.value) || 1));
+          const cart = loadCart();
+          const found = cart.find(x => x.id === p.id);
+          if (found) found.qty += n; else cart.push({ id: p.id, title: p.title, price: p.price, qty: n });
+          saveCart(cart);
+          alert('已加入购物车');
+        });
+
+        buyBtn.addEventListener('click', () => {
+          const n = Math.max(1, Math.floor(Number(qty.value) || 1));
+          const purchase = {
+            purchaseId: 'B-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+            items: [{ id: p.id, title: p.title, price: p.price, qty: n }],
+            total: Number((p.price * n).toFixed(2)),
+            createdAt: new Date().toISOString()
+          };
+
+          // Show PayQrcode.png overlay first; after user clicks gray area, generate actual purchase QR into qrHolder
+          showPayOverlayThen(async () => {
+            try {
+              const dataUrl = await QRCode.toDataURL(JSON.stringify(purchase), { errorCorrectionLevel: 'M', margin: 2, width: 300 });
+              showQrOverlayWithDownload(dataUrl);
+            } catch (err) {
+              qrHolder.textContent = '二维码生成失败：' + (err && err.message ? err.message : err);
+            }
+          });
+        });
+
+        // assemble card
+        card.appendChild(carousel);
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(actions);
+        card.appendChild(qrHolder);
+
+        return card;
+      }
+
+      // render list
+      function renderList() {
+        const grid = document.getElementById('productGrid');
+        grid.innerHTML = '';
+        products.forEach(p => {
+          const card = createProductCard(p);
+          grid.appendChild(card);
+        });
+      }
+
+      // cart UI
+      function renderCart() {
+        const listEl = document.getElementById('cartList');
+        const cart = loadCart();
+        listEl.innerHTML = '';
+        if (!cart || cart.length === 0) {
+          listEl.innerHTML = '<div style="padding:8px">购物车空</div>';
+          document.getElementById('cartTotal').textContent = '¥0.00';
+          return;
+        }
+        cart.forEach(item => {
+          const row = document.createElement('div'); row.className = 'cart-item';
+          const left = document.createElement('div'); left.innerHTML = '<div style="font-weight:600">' + escapeHtml(item.title) + '</div><div class="small">(' + escapeHtml(item.id) + ')</div>';
+          const right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
+          const price = document.createElement('span'); price.textContent = '¥' + item.price.toFixed(2) + ' × ';
+          const qty = document.createElement('input'); qty.type = 'number'; qty.min = '1'; qty.value = item.qty; qty.style.width = '56px';
+          const remove = document.createElement('button'); remove.className = 'muted'; remove.textContent = '移除';
+          right.appendChild(price); right.appendChild(qty); right.appendChild(remove);
+          row.appendChild(left); row.appendChild(right);
+          listEl.appendChild(row);
+
+          qty.addEventListener('change', () => {
+            const v = Math.max(1, Math.floor(Number(qty.value) || 1));
+            const c = loadCart(); const f = c.find(x => x.id === item.id); if (f) { f.qty = v; saveCart(c); renderCart(); }
+          });
+          remove.addEventListener('click', () => {
+            let c = loadCart(); c = c.filter(x => x.id !== item.id); saveCart(c); renderCart();
+          });
+        });
+        const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        document.getElementById('cartTotal').textContent = '¥' + total.toFixed(2);
+      }
+
+      // checkout behavior: show PayQrcode overlay first, clicking gray area closes overlay and then generates final QR in checkoutQr
+      document.getElementById('checkoutBtn').addEventListener('click', () => {
+        const cart = loadCart();
+        if (!cart || cart.length === 0) { alert('购物车为空'); return; }
+        const purchase = {
+          purchaseId: 'B-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          items: cart.map(i => ({ id: i.id, title: i.title, price: i.price, qty: i.qty })),
+          total: Number(cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2)),
+          createdAt: new Date().toISOString()
+        };
+
+        showPayOverlayThen(async () => {
+          // clear cart, save purchase history, then generate QR
+          try {
+            const hist = JSON.parse(localStorage.getItem('demo_purchases') || '[]');
+            hist.push(purchase);
+            localStorage.setItem('demo_purchases', JSON.stringify(hist));
+          } catch (e) { /* ignore */ }
+
+          // clear cart
+          saveCart([]);
+          renderCart();
+          updateCartBadge();
+
+          try {
+            const dataUrl = await QRCode.toDataURL(JSON.stringify(purchase), { errorCorrectionLevel: 'M', margin: 2, width: 300 });
+            showQrOverlayWithDownload(dataUrl);
+          } catch (err) {
+            holder.textContent = '二维码生成失败：' + (err && err.message ? err.message : err);
+          }
+        });
+      });
+
+      // cart controls
+      document.getElementById('toggleCartBtn').addEventListener('click', () => {
+        const v = document.getElementById('cartView');
+        if (v.style.display === 'block') { v.style.display = 'none'; } else { renderCart(); v.style.display = 'block'; }
+      });
+      document.getElementById('closeCart').addEventListener('click', () => { document.getElementById('cartView').style.display = 'none'; });
+      document.getElementById('clearCart').addEventListener('click', () => { if (confirm('确定清空购物车？')) { saveCart([]); renderCart(); } });
+
+      // small helper to escape HTML in text inserted into innerHTML
+      function escapeHtml(str) { return String(str).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+
+
+      function showQrOverlayWithDownload(dataUrl) {
+        const overlay = document.getElementById('qrOverlay');
+        const img = document.getElementById('finalQrImage');
+        img.src = dataUrl;
+        overlay.style.display = 'flex';
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        // auto download
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'purchase_qrcode.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        // close on gray click
+        const onClick = function (ev) {
+          if (ev.target === overlay) {
+            overlay.removeEventListener('click', onClick);
+            overlay.style.display = 'none';
+            overlay.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+          }
+        };
+        overlay.addEventListener('click', onClick);
+      }
+
+      // init
+      renderList();
+      updateCartBadge();
+
+    })();
+  </script>
+</body>
+
+</html>
