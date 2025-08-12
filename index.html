@@ -100,6 +100,15 @@
       border-radius: 6px;
       cursor: pointer
     }
+    #oop {
+      background: #ffffff;
+      border: 0;
+      color: rgb(0, 0, 0);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer
+      
+    }
 
     button.muted {
       background: transparent;
@@ -134,11 +143,12 @@
     }
 
     .carousel img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block
-    }
+        width: 100%;
+        height: 100%;
+        object-fit: contain; /* Ensure the image fits inside the container */
+        transform: scale(0.9); /* Fixed scale size */
+        transition: transform 0.5s ease; /* Optional transition for smoothness */
+      }
 
     .nav {
       position: absolute;
@@ -270,7 +280,9 @@
 
   <main class="container">
     <section id="listView">
-      <h3>商品列表</h3>
+      <h1>商品列表</h1>
+      <div style="padding: 20px;"><button id="oop" onclick="togglePage()">切换资源购买页</button></div>
+      
       <div id="productGrid" class="grid" aria-live="polite"></div>
     </section>
   </main>
@@ -314,6 +326,15 @@
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
   <script>
+    function togglePage() {
+      const currentPage = window.location.pathname;
+      
+      if (currentPage.includes('index.html')) {
+        window.location.href = './index2.html';  // Replace with the correct path
+      } else {
+        window.location.href = './index.html';  // Replace with the correct path
+      }
+    }
     (function () {
       // 产品数据（示例） - 你可以按需修改
       const products = [
