@@ -107,7 +107,7 @@
       padding: 8px 12px;
       border-radius: 6px;
       cursor: pointer
-      
+
     }
 
     button.muted {
@@ -143,12 +143,12 @@
     }
 
     .carousel img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain; /* Ensure the image fits inside the container */
-        transform: scale(0.9); /* Fixed scale size */
-        transition: transform 0.5s ease; /* Optional transition for smoothness */
-      }
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* Ensure the image fits inside the container */
+      transform: scale(0.9); /* Fixed scale size */
+      transition: transform 0.5s ease; /* Optional transition for smoothness */
+    }
 
     .nav {
       position: absolute;
@@ -220,6 +220,27 @@
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6)
     }
 
+    /* 新增：付款弹窗上方金额显示 */
+    .overlay-inner .overlay-amount {
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: rgba(0,0,0,0.25);
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 360px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .overlay-inner .overlay-amount strong {
+      font-size: 20px;
+      letter-spacing: 0.5px;
+    }
+
     .overlay-text {
       margin-top: 12px;
       color: white;
@@ -282,7 +303,7 @@
     <section id="listView">
       <h1>商品列表</h1>
       <div style="padding: 20px;"><button id="oop" onclick="togglePage()">切换资源购买页</button></div>
-      
+
       <div id="productGrid" class="grid" aria-live="polite"></div>
     </section>
   </main>
@@ -290,8 +311,12 @@
   <!-- overlay for showing PayQrcode.png first -->
   <div id="payOverlay" class="overlay" aria-hidden="true">
     <div class="overlay-inner" role="dialog" aria-label="付款二维码">
+      <!-- 显示应付金额 -->
+      <div class="overlay-amount" aria-hidden="false">
+        应付金额: <strong id="payAmount">¥0.00</strong>
+      </div>
       <img id="payImage" src="PayQrcode.png" alt="付款二维码 (PayQrcode.png)">
-      <div class="overlay-text">付款后添加QQ发送该二维码</div>
+      <div class="overlay-text">在付款页备注</div>
     </div>
   </div>
 
@@ -300,7 +325,7 @@
   <div id="qrOverlay" class="overlay" aria-hidden="true">
     <div class="overlay-inner" role="dialog" aria-label="购买信息二维码">
       <img id="finalQrImage" src="" alt="购买信息二维码">
-      <div class="overlay-text">已生成购买二维码，请保存</div>
+      <div class="overlay-text">已生成返回二维码</div>
     </div>
   </div>
 
@@ -328,7 +353,7 @@
   <script>
     function togglePage() {
       const currentPage = window.location.pathname;
-      
+
       if (currentPage.includes('index.html')) {
         window.location.href = './index2.html';  // Replace with the correct path
       } else {
@@ -350,7 +375,7 @@
 
       // 本地购物车
       function loadCart() { try { return JSON.parse(localStorage.getItem('demo_cart') || '[]'); } catch (e) { return [] } }
-      function saveCart(cart) { localStorage.setItem('demo_cart', JSON.stringify(cart)); updateCartBadge(); }
+      function saveCart(cart) { localStorage.setItem('demo_cart', JSON.stringify(cart)); updateCartBadge(); renderCart(); }
       function updateCartBadge() { const cart = loadCart(); const count = cart.reduce((s, it) => s + (it.qty || 0), 0); document.getElementById('cartCount').textContent = count; }
 
       // Helper: show pay overlay, and call callback AFTER the user clicks the overlay background (not the image)
@@ -444,6 +469,12 @@
             createdAt: new Date().toISOString()
           };
 
+          // 在显示付款弹窗前把金额写入显示区域
+          const payAmountEl = document.getElementById('payAmount');
+          if (payAmountEl) {
+            payAmountEl.textContent = '¥' + purchase.total.toFixed(2);
+          }
+
           // Show PayQrcode.png overlay first; after user clicks gray area, generate actual purchase QR into qrHolder
           showPayOverlayThen(async () => {
             try {
@@ -511,32 +542,58 @@
       // checkout behavior: show PayQrcode overlay first, clicking gray area closes overlay and then generates final QR in checkoutQr
       document.getElementById('checkoutBtn').addEventListener('click', () => {
         const cart = loadCart();
-        if (!cart || cart.length === 0) { alert('购物车为空'); return; }
+        if (cart.length === 0) {
+          alert('购物车为空');
+          return;
+        }
+
         const purchase = {
           purchaseId: 'B-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-          items: cart.map(i => ({ id: i.id, title: i.title, price: i.price, qty: i.qty })),
-          total: Number(cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2)),
+          items: cart.map(item => ({
+            id: item.id,
+            title: item.title,
+            price: item.price,
+            qty: item.qty,
+            ...(item.optionId && {
+              optionId: item.optionId,
+              optionName: item.optionName
+            })
+          })),
+          total: cart.reduce((sum, item) => sum + item.price * item.qty, 0),
           createdAt: new Date().toISOString()
         };
 
+        // 在显示付款弹窗前，把应付金额写入弹窗
+        const payAmountEl = document.getElementById('payAmount');
+        if (payAmountEl) {
+          payAmountEl.textContent = '¥' + purchase.total.toFixed(2);
+        }
+
+        // 显示付款二维码
         showPayOverlayThen(async () => {
-          // clear cart, save purchase history, then generate QR
           try {
-            const hist = JSON.parse(localStorage.getItem('demo_purchases') || '[]');
-            hist.push(purchase);
-            localStorage.setItem('demo_purchases', JSON.stringify(hist));
-          } catch (e) { /* ignore */ }
+            // 保存购买记录
+            const history = JSON.parse(localStorage.getItem('purchaseHistory') || '[]');
+            history.push(purchase);
+            localStorage.setItem('purchaseHistory', JSON.stringify(history));
+          } catch (e) {
+            console.error('保存购买记录失败', e);
+          }
 
-          // clear cart
+          // 清空购物车
           saveCart([]);
-          renderCart();
-          updateCartBadge();
 
           try {
-            const dataUrl = await QRCode.toDataURL(JSON.stringify(purchase), { errorCorrectionLevel: 'M', margin: 2, width: 300 });
+            // 生成购买信息二维码
+            const dataUrl = await QRCode.toDataURL(JSON.stringify(purchase), {
+              errorCorrectionLevel: 'M',
+              margin: 2,
+              width: 300
+            });
             showQrOverlayWithDownload(dataUrl);
           } catch (err) {
-            holder.textContent = '二维码生成失败：' + (err && err.message ? err.message : err);
+            console.error('二维码生成失败:', err);
+            alert('二维码生成失败：' + err.message);
           }
         });
       });
